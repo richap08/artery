@@ -15,6 +15,26 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: artery_test
+          POSTGRES_USER: artery
+          POSTGRES_PASSWORD: artery_test_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U artery -d artery_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/artery_test
+      SPRING_DATASOURCE_USERNAME: artery
+      SPRING_DATASOURCE_PASSWORD: artery_test_password
+
 
     steps:
       - name: Checkout code
@@ -36,5 +56,16 @@ jobs:
       - name: Upload JAR
         uses: actions/upload-artifact@v4
         with:
-          name: app-jar
+          name: artery-develop-jar
           path: target/*.jar
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Upload test reports on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: develop-test-reports
+          path: |
+            target/surefire-reports/
+            target/failsafe-reports/
